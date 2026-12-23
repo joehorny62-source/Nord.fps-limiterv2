@@ -10,18 +10,18 @@ using Clock = std::chrono::steady_clock;
 
 class $modify(FpsLimitedEGLView, CCEGLView) {
     void swapBuffers() {
-        static Clock::time_point nextPresent{};
+        static Clock::time_point nextDraw{};
 
-        // Если мод выключен, работаем в штатном режиме
+        // Если мод выключен, работаем нормально
         if (!Mod::get()->getSettingValue<bool>("enabled")) {
-            nextPresent = {};
+            nextDraw = {};
             CCEGLView::swapBuffers();
             return;
         }
 
         const auto fps = Mod::get()->getSettingValue<int64_t>("fps");
         if (fps <= 0) {
-            nextPresent = {};
+            nextDraw = {};
             CCEGLView::swapBuffers();
             return;
         }
@@ -31,31 +31,35 @@ class $modify(FpsLimitedEGLView, CCEGLView) {
             std::chrono::duration<double>(1.0 / static_cast<double>(fps))
         );
 
-        if (nextPresent == Clock::time_point{}) {
-            nextPresent = now;
+        // Инициализация при первом вызове
+        if (nextDraw == Clock::time_point{}) {
+            nextDraw = now;
         }
 
-        // Если время следующего кадра ещё не пришло
-        if (now < nextPresent) {
-            // ИСПРАВЛЕНИЕ: вместо простого return, который вызывает busy-wait,
-            // мы отдаём управление планировщику потоков. Это предотвращает 100% 
-            // загрузку CPU и позволяет системе обработать ввод, не нарушая 
-            // синхронизацию, необходимую для работы Click Between Frames.
-            std::this_thread::yield();
+        // Если ещё не время рисовать следующий кадр
+        if (now < nextDraw) {
+            // КРИТИЧЕСКИ ВАЖНО: мы НЕ блокируем поток!
+            // Мы просто пропускаем отрисовку и возвращаемся в игровой цикл.
+            // Поток продолжит обрабатывать физику, ввод, обновления на полной частоте.
+            // Только экран останется с предыдущим кадром.
             
-            // Опционально: если телефон всё равно греется, можно раскомментировать строку ниже.
-            // Короткий сон в 1 мс на Android обычно не блокирует ввод критично, но резко снижает нагрузку.
-            // std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            // Опционально: yield() чтобы не жечь CPU на 100% при холостом ходе
+            // Если телефон мощный и не греется, можно убрать эту строку
+            std::this_thread::yield();
             
             return;
         }
 
+        // Время рисовать - вызываем реальный swapBuffers
         CCEGLView::swapBuffers();
 
-        // Корректировка времени для следующего кадра, чтобы избежать накопления ошибки рассинхронизации
-        nextPresent += interval;
-        if (nextPresent <= now) {
-            nextPresent = now + interval;
+        // Вычисляем время следующего кадра
+        nextDraw += interval;
+        
+        // Если мы отстали от графика (произошёл лаг), сбрасываем таймер
+        // чтобы избежать накопления задержек
+        if (nextDraw <= now) {
+            nextDraw = now + interval;
         }
     }
 };
