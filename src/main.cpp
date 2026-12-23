@@ -3,16 +3,16 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <chrono>
+#include <thread>
 
 using namespace geode::prelude;
 using Clock = std::chrono::steady_clock;
 
-// Limit only buffer presentation. The game loop, scheduler, physics and input
-// continue to run at the rate supplied by Android / the display.
 class $modify(FpsLimitedEGLView, CCEGLView) {
     void swapBuffers() {
         static Clock::time_point nextPresent{};
 
+        // Если мод выключен, работаем в штатном режиме
         if (!Mod::get()->getSettingValue<bool>("enabled")) {
             nextPresent = {};
             CCEGLView::swapBuffers();
@@ -35,15 +35,24 @@ class $modify(FpsLimitedEGLView, CCEGLView) {
             nextPresent = now;
         }
 
-        // Do not sleep or yield here. Skipping the swap leaves the game thread
-        // free to process the next input/update cycle and lets CBF sample it.
+        // Если время следующего кадра ещё не пришло
         if (now < nextPresent) {
+            // ИСПРАВЛЕНИЕ: вместо простого return, который вызывает busy-wait,
+            // мы отдаём управление планировщику потоков. Это предотвращает 100% 
+            // загрузку CPU и позволяет системе обработать ввод, не нарушая 
+            // синхронизацию, необходимую для работы Click Between Frames.
+            std::this_thread::yield();
+            
+            // Опционально: если телефон всё равно греется, можно раскомментировать строку ниже.
+            // Короткий сон в 1 мс на Android обычно не блокирует ввод критично, но резко снижает нагрузку.
+            // std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            
             return;
         }
 
         CCEGLView::swapBuffers();
 
-        // Keep a stable cadence without trying to catch up after a long frame.
+        // Корректировка времени для следующего кадра, чтобы избежать накопления ошибки рассинхронизации
         nextPresent += interval;
         if (nextPresent <= now) {
             nextPresent = now + interval;
