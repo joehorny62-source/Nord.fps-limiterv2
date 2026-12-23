@@ -1,5 +1,5 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/CCEGLView.hpp>
+#include <Geode/modify/CCScheduler.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <chrono>
@@ -8,21 +8,21 @@
 using namespace geode::prelude;
 using Clock = std::chrono::steady_clock;
 
-class $modify(FpsLimitedEGLView, CCEGLView) {
-    void swapBuffers() {
-        static Clock::time_point nextDraw{};
-
+class $modify(FpsLimitedScheduler, CCScheduler) {
+    void update(float dt) {
+        static Clock::time_point lastUpdate{};
+        
         // Если мод выключен, работаем нормально
         if (!Mod::get()->getSettingValue<bool>("enabled")) {
-            nextDraw = {};
-            CCEGLView::swapBuffers();
+            lastUpdate = {};
+            CCScheduler::update(dt);
             return;
         }
 
         const auto fps = Mod::get()->getSettingValue<int64_t>("fps");
         if (fps <= 0) {
-            nextDraw = {};
-            CCEGLView::swapBuffers();
+            lastUpdate = {};
+            CCScheduler::update(dt);
             return;
         }
 
@@ -32,34 +32,23 @@ class $modify(FpsLimitedEGLView, CCEGLView) {
         );
 
         // Инициализация при первом вызове
-        if (nextDraw == Clock::time_point{}) {
-            nextDraw = now;
+        if (lastUpdate == Clock::time_point{}) {
+            lastUpdate = now;
         }
 
-        // Если ещё не время рисовать следующий кадр
-        if (now < nextDraw) {
-            // КРИТИЧЕСКИ ВАЖНО: мы НЕ блокируем поток!
-            // Мы просто пропускаем отрисовку и возвращаемся в игровой цикл.
-            // Поток продолжит обрабатывать физику, ввод, обновления на полной частоте.
-            // Только экран останется с предыдущим кадром.
-            
-            // Опционально: yield() чтобы не жечь CPU на 100% при холостом ходе
-            // Если телефон мощный и не греется, можно убрать эту строку
-            
+        // Проверяем, достаточно ли времени прошло
+        if (now < lastUpdate + interval) {
+            // Слишком рано - пропускаем этот кадр обновления
+            // Поток продолжает работать, но игра не обновляется
+            std::this_thread::yield();
             return;
         }
 
-        // Время рисовать - вызываем реальный swapBuffers
-        CCEGLView::swapBuffers();
-
-        // Вычисляем время следующего кадра
-        nextDraw += interval;
+        // Время обновлять игру
+        CCScheduler::update(dt);
         
-        // Если мы отстали от графика (произошёл лаг), сбрасываем таймер
-        // чтобы избежать накопления задержек
-        if (nextDraw <= now) {
-            nextDraw = now + interval;
-        }
+        // Обновляем время последнего обновления
+        lastUpdate = now;
     }
 };
 
