@@ -1,28 +1,40 @@
 {
   "geode": "6.1.0",
   "gd": {
-    "android": "2.2091"
+    "android": "2.2091",
+    "win": "2.2091"
   },
-  "id": "nord.fps_limiter_v2",
-  "name": "Nord FPS Limiter",
-  "version": "1.1.1",
+  "id": "fake_cheat_indicator",
+  "name": "Fake Cheat Indicator",
+  "version": "1.0.0",
   "developer": "nord",
-  "description": "Ограничивает только визуальный вывод кадров. Физика и ввод работают на полной частоте (165 Гц). Совместим с Click Between Frames.",
+  "description": "Shows a green 'Cheats Disabled' indicator to prank your friends.",
   "settings": {
     "enabled": {
       "type": "bool",
-      "name": "Включить лимит",
+      "name": "Enable Indicator",
       "default": true
     },
-    "fps": {
+    "opacity": {
       "type": "int",
-      "name": "Лимит FPS (визуальный)",
-      "default": 120,
-      "min": 30,
-      "max": 360,
+      "name": "Opacity %",
+      "default": 80,
+      "min": 0,
+      "max": 100,
       "control": {
         "slider": true,
         "slider-step": 5
+      }
+    },
+    "size": {
+      "type": "float",
+      "name": "Size Scale",
+      "default": 1.0,
+      "min": 0.5,
+      "max": 2.0,
+      "control": {
+        "slider": true,
+        "slider-step": 0.1
       }
     }
   }
