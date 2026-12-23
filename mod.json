@@ -3,11 +3,11 @@
   "gd": {
     "android": "2.2091"
   },
-  "id": "nord.fps-limiter",
-  "name": "FPS Limiter",
-  "version": "v1.1.0",
+  "id": "nord.fps_limiter_v2",
+  "name": "Nord FPS Limiter",
+  "version": "1.1.1",
   "developer": "nord",
-  "description": "Ограничивает вывод кадров без блокировки игрового цикла и обработки ввода",
+  "description": "Ограничивает только визуальный вывод кадров. Физика и ввод работают на полной частоте (165 Гц). Совместим с Click Between Frames.",
   "settings": {
     "enabled": {
       "type": "bool",
@@ -16,14 +16,13 @@
     },
     "fps": {
       "type": "int",
-      "name": "Лимит FPS",
+      "name": "Лимит FPS (визуальный)",
       "default": 120,
       "min": 30,
       "max": 360,
       "control": {
         "slider": true,
-        "slider-step": 5,
-        "input": true
+        "slider-step": 5
       }
     }
   }
