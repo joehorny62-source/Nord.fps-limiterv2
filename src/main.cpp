@@ -1,71 +1,67 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/CCScheduler.hpp>
+#include <Geode/modify/CCDirector.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/GeodeUI.hpp>
 #include <chrono>
-#include <thread>
 
 using namespace geode::prelude;
-using Clock = std::chrono::steady_clock;
 
-class $modify(FpsLimitedScheduler, CCScheduler) {
-    void update(float dt) {
-        static Clock::time_point lastUpdate{};
+class $modify(FpsLimiter, CCDirector) {
+    struct Fields {
+        std::chrono::steady_clock::time_point lastDraw = {};
+    };
+
+    void mainLoop() {
+        auto fields = m_fields.self();
         
-        // Если мод выключен, работаем нормально
         if (!Mod::get()->getSettingValue<bool>("enabled")) {
-            lastUpdate = {};
-            CCScheduler::update(dt);
+            fields->lastDraw = {};
+            CCDirector::mainLoop();
             return;
         }
 
         const auto fps = Mod::get()->getSettingValue<int64_t>("fps");
         if (fps <= 0) {
-            lastUpdate = {};
-            CCScheduler::update(dt);
+            fields->lastDraw = {};
+            CCDirector::mainLoop();
             return;
         }
 
-        const auto now = Clock::now();
-        const auto interval = std::chrono::duration_cast<Clock::duration>(
+        const auto now = std::chrono::steady_clock::now();
+        const auto interval = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
             std::chrono::duration<double>(1.0 / static_cast<double>(fps))
         );
 
-        // Инициализация при первом вызове
-        if (lastUpdate == Clock::time_point{}) {
-            lastUpdate = now;
+        if (fields->lastDraw == std::chrono::steady_clock::time_point{}) {
+            fields->lastDraw = now;
         }
 
-        // Проверяем, достаточно ли времени прошло
-        if (now < lastUpdate + interval) {
-            // Слишком рано - пропускаем этот кадр обновления
-            // Поток продолжает работать, но игра не обновляется
-            std::this_thread::yield();
+        if (now < fields->lastDraw + interval) {
+            // Пропускаем кадр - не рисуем, но продолжаем обрабатывать
+            // Просто выходим из mainLoop раньше времени
             return;
         }
 
-        // Время обновлять игру
-        CCScheduler::update(dt);
-        
-        // Обновляем время последнего обновления
-        lastUpdate = now;
+        // Рисуем кадр
+        CCDirector::mainLoop();
+        fields->lastDraw = now;
     }
 };
 
-class $modify(FpsPauseLayer, PauseLayer) {
+class $modify(PauseLayerMod, PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
 
         auto button = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("FPS"), this,
-            menu_selector(FpsPauseLayer::onFps)
+            menu_selector(PauseLayerMod::onFps)
         );
         button->setScale(0.6f);
 
         auto menu = CCMenu::create();
         menu->addChild(button);
         auto size = CCDirector::get()->getWinSize();
-        menu->setPosition({ size.width - 40.f, 25.f });
+        menu->setPosition({size.width - 40.f, 25.f});
         this->addChild(menu, 100);
     }
 
