@@ -1,71 +1,42 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/CCDirector.hpp>
-#include <Geode/modify/PauseLayer.hpp>
-#include <Geode/ui/GeodeUI.hpp>
-#include <chrono>
+#include <Geode/modify/UILayer.hpp>
 
 using namespace geode::prelude;
 
-class $modify(FpsLimiter, CCDirector) {
-    struct Fields {
-        std::chrono::steady_clock::time_point lastDraw = {};
-    };
+class $modify(FakeCheatIndicator, UILayer) {
+    bool init(GJBaseGameLayer* gameLayer) {
+        if (!UILayer::init(gameLayer)) {
+            return false;
+        }
 
-    void mainLoop() {
-        auto fields = m_fields.self();
-        
         if (!Mod::get()->getSettingValue<bool>("enabled")) {
-            fields->lastDraw = {};
-            CCDirector::mainLoop();
-            return;
+            return true;
         }
 
-        const auto fps = Mod::get()->getSettingValue<int64_t>("fps");
-        if (fps <= 0) {
-            fields->lastDraw = {};
-            CCDirector::mainLoop();
-            return;
+        auto label = CCLabelBMFont::create("Cheats Disabled", "bigFont.fnt");
+        if (!label) {
+            return true;
         }
 
-        const auto now = std::chrono::steady_clock::now();
-        const auto interval = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-            std::chrono::duration<double>(1.0 / static_cast<double>(fps))
-        );
+        // Зелёный цвет
+        label->setColor(ccColor3B(0, 255, 0));
 
-        if (fields->lastDraw == std::chrono::steady_clock::time_point{}) {
-            fields->lastDraw = now;
-        }
+        // Прозрачность (0-100% -> 0-255)
+        int opacityPercent = Mod::get()->getSettingValue<int64_t>("opacity");
+        label->setOpacity(static_cast<GLubyte>(opacityPercent * 255 / 100));
 
-        if (now < fields->lastDraw + interval) {
-            // Пропускаем кадр - не рисуем, но продолжаем обрабатывать
-            // Просто выходим из mainLoop раньше времени
-            return;
-        }
+        // Размер
+        float scale = Mod::get()->getSettingValue<double>("size");
+        label->setScale(scale);
 
-        // Рисуем кадр
-        CCDirector::mainLoop();
-        fields->lastDraw = now;
-    }
-};
+        // Позиция в правом верхнем углу
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        label->setPosition(CCPointMake(winSize.width - 10.f, winSize.height - 30.f));
+        label->setAnchorPoint(CCPointMake(1.f, 1.f));
 
-class $modify(PauseLayerMod, PauseLayer) {
-    void customSetup() {
-        PauseLayer::customSetup();
+        // Высокий z-order, чтобы был поверх всего
+        this->addChild(label, 100);
 
-        auto button = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("FPS"), this,
-            menu_selector(PauseLayerMod::onFps)
-        );
-        button->setScale(0.6f);
-
-        auto menu = CCMenu::create();
-        menu->addChild(button);
-        auto size = CCDirector::get()->getWinSize();
-        menu->setPosition({size.width - 40.f, 25.f});
-        this->addChild(menu, 100);
-    }
-
-    void onFps(CCObject*) {
-        openSettingsPopup(Mod::get());
+        return true;
     }
 };
