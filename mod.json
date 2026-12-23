@@ -1,0 +1,30 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "android": "2.2091"
+  },
+  "id": "nord.fps-limiter",
+  "name": "FPS Limiter",
+  "version": "v1.1.0",
+  "developer": "nord",
+  "description": "Ограничивает вывод кадров без блокировки игрового цикла и обработки ввода",
+  "settings": {
+    "enabled": {
+      "type": "bool",
+      "name": "Включить лимит",
+      "default": true
+    },
+    "fps": {
+      "type": "int",
+      "name": "Лимит FPS",
+      "default": 120,
+      "min": 30,
+      "max": 360,
+      "control": {
+        "slider": true,
+        "slider-step": 5,
+        "input": true
+      }
+    }
+  }
+}
