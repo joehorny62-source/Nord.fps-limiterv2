@@ -45,7 +45,6 @@ class $modify(FpsLimitedEGLView, CCEGLView) {
             
             // Опционально: yield() чтобы не жечь CPU на 100% при холостом ходе
             // Если телефон мощный и не греется, можно убрать эту строку
-            std::this_thread::yield();
             
             return;
         }
