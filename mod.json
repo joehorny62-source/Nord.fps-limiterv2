@@ -1,41 +1,20 @@
 {
   "geode": "6.1.0",
-  "gd": {
-    "android": "2.2091",
-    "win": "2.2091"
-  },
-  "id": "fake_cheat_indicator",
-  "name": "Fake Cheat Indicator",
-  "version": "1.0.0",
+  "gd": { "android": "2.2091" },
+  "id": "nord.fps-limiter",
+  "name": "FPS Limiter",
+  "version": "v1.0.0",
   "developer": "nord",
-  "description": "Shows a green 'Cheats Disabled' indicator to prank your friends.",
+  "description": "Ограничивает FPS игры, не меняя частоту экрана",
   "settings": {
-    "enabled": {
-      "type": "bool",
-      "name": "Enable Indicator",
-      "default": true
-    },
-    "opacity": {
+    "enabled": { "type": "bool", "name": "Включить лимит", "default": true },
+    "fps": {
       "type": "int",
-      "name": "Opacity %",
-      "default": 80,
-      "min": 0,
-      "max": 100,
-      "control": {
-        "slider": true,
-        "slider-step": 5
-      }
-    },
-    "size": {
-      "type": "float",
-      "name": "Size Scale",
-      "default": 1.0,
-      "min": 0.5,
-      "max": 2.0,
-      "control": {
-        "slider": true,
-        "slider-step": 0.1
-      }
+      "name": "Лимит FPS",
+      "default": 120,
+      "min": 30,
+      "max": 360,
+      "control": { "slider": true, "slider-step": 5, "input": true }
     }
   }
 }
