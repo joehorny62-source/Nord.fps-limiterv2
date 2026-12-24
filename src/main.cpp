@@ -8,27 +8,30 @@
 using namespace geode::prelude;
 using Clock = std::chrono::steady_clock;
 
+static void limitFrame() {
+    static auto next = Clock::now();
+
+    if (!Mod::get()->getSettingValue<bool>("enabled")) {
+        next = Clock::now();
+        return;
+    }
+
+    auto fps = Mod::get()->getSettingValue<int64_t>("fps");
+    auto frame = std::chrono::nanoseconds(1'000'000'000 / fps);
+
+    auto coarse = next - std::chrono::milliseconds(1);
+    if (Clock::now() < coarse) std::this_thread::sleep_until(coarse);
+    while (Clock::now() < next) std::this_thread::yield();
+
+    auto now = Clock::now();
+    next = (now - next > frame) ? now + frame : next + frame;
+}
+
 class $modify(cocos2d::CCDirector) {
     void drawScene() {
-        static auto next = Clock::now();
-
-        if (Mod::get()->getSettingValue<bool>("enabled")) {
-            auto fps = Mod::get()->getSettingValue<int64_t>("fps");
-            auto frame = std::chrono::nanoseconds(1'000'000'000 / fps);
-
-            // спим почти до нужного момента, последнюю 1 мс добираем точно
-            auto coarse = next - std::chrono::milliseconds(1);
-            if (Clock::now() < coarse) std::this_thread::sleep_until(coarse);
-            while (Clock::now() < next) std::this_thread::yield();
-
-            auto now = Clock::now();
-            // после лага не пытаемся "догонять" пропущенные кадры
-            next = (now - next > frame) ? now + frame : next + frame;
-        } else {
-            next = Clock::now();
-        }
-
         CCDirector::drawScene();
+        // ждём ПОСЛЕ расчёта кадра, чтобы нажатия успели до следующего
+        limitFrame();
     }
 };
 
